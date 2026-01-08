@@ -11,15 +11,27 @@ interface RouteTimelineProps {
 export function RouteTimeline({ path, interchanges }: RouteTimelineProps) {
   // Helper to determine line color
   const getLineColor = (line: string) => {
-    return line.toLowerCase() === "purple" ? "bg-purple-600" : "bg-green-600";
+    const l = line.toLowerCase();
+    if (l === "purple") return "bg-purple-600";
+    if (l === "green") return "bg-green-600";
+    if (l === "yellow") return "bg-[hsl(var(--accent-yellow))]";
+    return "bg-slate-400";
   };
 
   const getLineBorderColor = (line: string) => {
-    return line.toLowerCase() === "purple" ? "border-purple-600" : "border-green-600";
+    const l = line.toLowerCase();
+    if (l === "purple") return "border-purple-600";
+    if (l === "green") return "border-green-600";
+    if (l === "yellow") return "border-[hsl(var(--accent-yellow))]";
+    return "border-slate-400";
   };
   
   const getLineTextColor = (line: string) => {
-    return line.toLowerCase() === "purple" ? "text-purple-600" : "text-green-600";
+    const l = line.toLowerCase();
+    if (l === "purple") return "text-purple-600";
+    if (l === "green") return "text-green-600";
+    if (l === "yellow") return "text-yellow-600 dark:text-yellow-500";
+    return "text-slate-600";
   };
 
   // Group stations by consecutive line segments to draw contiguous lines

@@ -19,6 +19,9 @@
   --secondary: 142 70% 45%; /* Namma Metro Green */
   --secondary-foreground: 0 0% 98%;
 
+  --accent-yellow: 48 95% 58%; /* Namma Metro Yellow */
+  --accent-yellow-foreground: 48 95% 10%;
+
   /* UI Elements */
   --card: 0 0% 100%;
   --card-foreground: 240 10% 3.9%;
@@ -56,6 +59,9 @@
   
   --secondary: 142 70% 50%;
   --secondary-foreground: 0 0% 98%;
+
+  --accent-yellow: 48 95% 48%;
+  --accent-yellow-foreground: 48 95% 98%;
   
   --muted: 240 3.7% 15.9%;
   --muted-foreground: 240 5% 64.9%;
