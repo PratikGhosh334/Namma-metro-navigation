@@ -38,7 +38,22 @@ export async function registerRoutes(
       const findStation = (name: string, line: string) => 
         allStations.find(s => s.name === name && s.line === line);
 
+      const calculateLeg = async (from: Station, toName: string, line: string, all: Station[]) => {
+        const to = all.find(s => s.name === toName && s.line === line);
+        if (!to) throw new Error(`Station ${toName} not found on ${line} line`);
+        
+        const lineStations = all.filter(s => s.line === line);
+        if (from.sequence < to.sequence) {
+          return lineStations.filter(s => s.sequence >= from.sequence && s.sequence <= to.sequence)
+                             .sort((a, b) => a.sequence - b.sequence);
+        } else {
+          return lineStations.filter(s => s.sequence <= from.sequence && s.sequence >= to.sequence)
+                             .sort((a, b) => b.sequence - a.sequence);
+        }
+      };
+
       const MAJESTIC = "Nadaprabhu Kempegowda Station Majestic";
+      const RV_ROAD = "Rashtreeya Vidyalaya Road";
 
       if (fromStation.line === toStation.line) {
         // Direct route
@@ -54,41 +69,47 @@ export async function registerRoutes(
                              .sort((a, b) => b.sequence - a.sequence);
         }
       } else {
-        // Route via Majestic (Interchange)
-        interchanges.push(MAJESTIC);
+        // Multi-line route logic
+        // Try direct interchange first
+        let interchangeStation: string | null = null;
         
-        // Leg 1: From -> Majestic
-        const startLineMajestic = findStation(MAJESTIC, fromStation.line);
-        if (!startLineMajestic) throw new Error("Majestic not found on start line");
-        
-        const leg1Stations = allStations.filter(s => s.line === fromStation.line);
-        let leg1: Station[] = [];
-        
-        if (fromStation.sequence < startLineMajestic.sequence) {
-          leg1 = leg1Stations.filter(s => s.sequence >= fromStation.sequence && s.sequence <= startLineMajestic.sequence)
-                             .sort((a, b) => a.sequence - b.sequence);
-        } else {
-          leg1 = leg1Stations.filter(s => s.sequence <= fromStation.sequence && s.sequence >= startLineMajestic.sequence)
-                             .sort((a, b) => b.sequence - a.sequence);
+        // Purple <-> Green via Majestic
+        if ((fromStation.line === "Purple" && toStation.line === "Green") || 
+            (fromStation.line === "Green" && toStation.line === "Purple")) {
+          interchangeStation = MAJESTIC;
+        }
+        // Green <-> Yellow via RV Road
+        else if ((fromStation.line === "Green" && toStation.line === "Yellow") || 
+                 (fromStation.line === "Yellow" && toStation.line === "Green")) {
+          interchangeStation = RV_ROAD;
+        }
+        // Purple <-> Yellow via Majestic AND RV Road
+        else if ((fromStation.line === "Purple" && toStation.line === "Yellow") || 
+                 (fromStation.line === "Yellow" && toStation.line === "Purple")) {
+          // This requires two changes
+          interchanges.push(MAJESTIC, RV_ROAD);
+          
+          if (fromStation.line === "Purple") {
+            // Purple -> Majestic (Green) -> RV Road (Yellow) -> To
+            const leg1 = await calculateLeg(fromStation, MAJESTIC, "Purple", allStations);
+            const leg2 = await calculateLeg(findStation(MAJESTIC, "Green")!, RV_ROAD, "Green", allStations);
+            const leg3 = await calculateLeg(findStation(RV_ROAD, "Yellow")!, toStation.name, "Yellow", allStations);
+            path = [...leg1, ...leg2.slice(1), ...leg3.slice(1)];
+          } else {
+            // Yellow -> RV Road (Green) -> Majestic (Purple) -> To
+            const leg1 = await calculateLeg(fromStation, RV_ROAD, "Yellow", allStations);
+            const leg2 = await calculateLeg(findStation(RV_ROAD, "Green")!, MAJESTIC, "Green", allStations);
+            const leg3 = await calculateLeg(findStation(MAJESTIC, "Purple")!, toStation.name, "Purple", allStations);
+            path = [...leg1, ...leg2.slice(1), ...leg3.slice(1)];
+          }
         }
 
-        // Leg 2: Majestic -> To
-        const endLineMajestic = findStation(MAJESTIC, toStation.line);
-        if (!endLineMajestic) throw new Error("Majestic not found on end line");
-        
-        const leg2Stations = allStations.filter(s => s.line === toStation.line);
-        let leg2: Station[] = [];
-        
-        if (endLineMajestic.sequence < toStation.sequence) {
-          leg2 = leg2Stations.filter(s => s.sequence >= endLineMajestic.sequence && s.sequence <= toStation.sequence)
-                             .sort((a, b) => a.sequence - b.sequence);
-        } else {
-          leg2 = leg2Stations.filter(s => s.sequence <= endLineMajestic.sequence && s.sequence >= endLineMajestic.sequence)
-                             .sort((a, b) => b.sequence - a.sequence);
+        if (interchangeStation && interchanges.length === 0) {
+          interchanges.push(interchangeStation);
+          const leg1 = await calculateLeg(fromStation, interchangeStation, fromStation.line, allStations);
+          const leg2 = await calculateLeg(findStation(interchangeStation, toStation.line)!, toStation.name, toStation.line, allStations);
+          path = [...leg1, ...leg2.slice(1)];
         }
-
-        // Combine legs (remove duplicate Majestic)
-        path = [...leg1, ...leg2.slice(1)];
       }
 
       // Calculate simplified cost and duration

@@ -46,6 +46,24 @@ export class DatabaseStorage implements IStorage {
       "Vajarahalli", "Thalaghattapura", "Silk Institute"
     ];
 
+    const yellowLine = [
+      "Rashtreeya Vidyalaya Road", // Interchange with Green
+      "Jayadeva Hospital",
+      "BTM Layout",
+      "Central Silk Board",
+      "Bommanahalli",
+      "Hongasandra",
+      "Kudlu Gate",
+      "Singasandra",
+      "Hosa Road",
+      "Beratena Agrahara",
+      "Electronic City",
+      "Konappana Agrahara",
+      "Huskhur Road",
+      "Hebbagodi",
+      "Bommasandra"
+    ];
+
     const stationData: InsertStation[] = [];
 
     purpleLine.forEach((name, index) => {
@@ -54,6 +72,10 @@ export class DatabaseStorage implements IStorage {
 
     greenLine.forEach((name, index) => {
       stationData.push({ name, line: "Green", sequence: index + 1 });
+    });
+
+    yellowLine.forEach((name, index) => {
+      stationData.push({ name, line: "Yellow", sequence: index + 1 });
     });
 
     await db.insert(stations).values(stationData);
